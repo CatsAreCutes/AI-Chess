@@ -5,6 +5,7 @@ const { Chess } = require("chess.js");
 
 const PORT = process.env.PORT || 3000;
 const API_KEY = process.env.GROQ_API_KEY;
+
 console.log(
     "[AI Chess] Groq key loaded:",
     Boolean(API_KEY)
@@ -14,6 +15,7 @@ console.log(
     "[AI Chess] Render service:",
     process.env.RENDER_SERVICE_NAME
 );
+
 const MODEL = process.env.GROQ_MODEL || "openai/gpt-oss-120b";
 
 let game = new Chess();
@@ -138,9 +140,23 @@ Do not explain your answer.
                         }
                     ],
                     response_format: {
-                        type: "json_object"
+                        type: "json_schema",
+                        json_schema: {
+                            name: "chess_move",
+                            strict: true,
+                            schema: {
+                                type: "object",
+                                properties: {
+                                    move: {
+                                        type: "string"
+                                    }
+                                },
+                                required: ["move"],
+                                additionalProperties: false
+                            }
+                        }
                     },
-                    max_completion_tokens: 100,
+                    max_completion_tokens: 500,
                     reasoning_effort: "low",
                     temperature: 0.4
                 }),
