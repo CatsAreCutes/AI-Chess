@@ -5,6 +5,15 @@ const { Chess } = require("chess.js");
 
 const PORT = process.env.PORT || 3000;
 const API_KEY = process.env.GROQ_API_KEY;
+console.log(
+    "[AI Chess] Groq key loaded:",
+    Boolean(API_KEY)
+);
+
+console.log(
+    "[AI Chess] Render service:",
+    process.env.RENDER_SERVICE_NAME
+);
 const MODEL = process.env.GROQ_MODEL || "openai/gpt-oss-120b";
 
 let game = new Chess();
