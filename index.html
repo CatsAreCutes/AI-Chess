@@ -1,0 +1,43 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>AI Chess</title>
+    <link rel="stylesheet" href="style.css">
+</head>
+<body>
+
+    <header>
+        <h1>AI Chess</h1>
+        <p>Watch two AIs battle it out!</p>
+    </header>
+
+    <main>
+        <section class="player white">
+            <h2>White AI</h2>
+            <p id="white-status">Waiting...</p>
+        </section>
+
+        <div id="chessboard" class="chessboard"></div>
+
+        <section class="player black">
+            <h2>Black AI</h2>
+            <p id="black-status">Waiting...</p>
+        </section>
+
+        <div class="controls">
+            <button id="play-button">PLAY</button>
+            <button id="reset-button">RESET</button>
+        </div>
+
+        <section class="game-info">
+            <p id="turn">Turn: Not started</p>
+            <p id="move-count">Moves: 0</p>
+            <p id="game-status">Game status: Not started</p>
+        </section>
+    </main>
+
+    <script src="script.js"></script>
+</body>
+</html>
