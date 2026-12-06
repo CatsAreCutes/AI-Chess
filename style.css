@@ -1,0 +1,55 @@
+body {
+    font-family: Arial, sans-serif;
+    background: #eeeeee;
+    color: #222;
+    text-align: center;
+    margin: 0;
+    padding: 20px;
+}
+
+.chessboard {
+    display: grid;
+    grid-template-columns: repeat(8, 1fr);
+    width: min(90vw, 560px);
+    aspect-ratio: 1;
+    margin: 20px auto;
+    border: 5px solid #333;
+}
+
+.square {
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    font-size: clamp(22px, 7vw, 55px);
+}
+
+.light {
+    background: #f0d9b5;
+}
+
+.dark {
+    background: #b58863;
+}
+
+.white {
+    color: white;
+    text-shadow: 1px 2px 3px #333;
+}
+
+.black {
+    color: #222;
+}
+
+button {
+    padding: 12px 30px;
+    margin: 8px;
+    font-size: 18px;
+    cursor: pointer;
+    border: none;
+    border-radius: 6px;
+}
+
+#play-button {
+    background: #35a853;
+    color: white;
+}
