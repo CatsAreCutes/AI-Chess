@@ -7,6 +7,9 @@ const PORT = process.env.PORT || 3000;
 const API_KEY = process.env.GROQ_API_KEY;
 const MODEL = process.env.GROQ_MODEL || "openai/gpt-oss-120b";
 
+const MIN_GROQ_INTERVAL_MS = 7000;
+const MAX_RATE_LIMIT_RETRIES = 5;
+
 console.log("[AI Chess] Groq key loaded:", Boolean(API_KEY));
 console.log("[AI Chess] Render service:", process.env.RENDER_SERVICE_NAME);
 
@@ -14,6 +17,7 @@ let game = new Chess();
 let gameStarted = false;
 let gameId = 0;
 let busy = false;
+let lastGroqRequestAt = 0;
 
 const mimeTypes = {
     ".html": "text/html; charset=utf-8",
@@ -21,11 +25,71 @@ const mimeTypes = {
     ".js": "application/javascript; charset=utf-8"
 };
 
+function sleep(ms) {
+    return new Promise(resolve => setTimeout(resolve, ms));
+}
+
+async function waitForGroqSlot(extraWaitMs = 0) {
+    const elapsed = Date.now() - lastGroqRequestAt;
+
+    const spacingWait = lastGroqRequestAt
+        ? Math.max(0, MIN_GROQ_INTERVAL_MS - elapsed)
+        : 0;
+
+    const waitTime = Math.max(spacingWait, extraWaitMs);
+
+    if (waitTime > 0) {
+        console.log(`[AI Chess] Waiting ${Math.ceil(waitTime / 1000)} seconds before Groq request.`);
+        await sleep(waitTime);
+    }
+
+    lastGroqRequestAt = Date.now();
+}
+
+function getRetryDelay(response, details) {
+    const retryAfter = response.headers.get("retry-after");
+
+    if (retryAfter) {
+        const seconds = Number(retryAfter);
+
+        if (Number.isFinite(seconds) && seconds >= 0) {
+            return seconds * 1000 + 500;
+        }
+
+        const date = Date.parse(retryAfter);
+
+        if (!Number.isNaN(date)) {
+            return Math.max(1000, date - Date.now() + 500);
+        }
+    }
+
+    const reset = response.headers.get("x-ratelimit-reset-tokens");
+
+    if (reset) {
+        const match = reset.match(/([\d.]+)\s*s/i);
+
+        if (match) {
+            return Number(match[1]) * 1000 + 500;
+        }
+    }
+
+    const bodyMatch = details.match(
+        /try again in\s+([\d.]+)\s*s/i
+    );
+
+    if (bodyMatch) {
+        return Number(bodyMatch[1]) * 1000 + 500;
+    }
+
+    return MIN_GROQ_INTERVAL_MS;
+}
+
 function sendJson(res, code, data) {
     res.writeHead(code, {
         "Content-Type": "application/json; charset=utf-8",
         "Cache-Control": "no-store"
     });
+
     res.end(JSON.stringify(data));
 }
 
@@ -71,88 +135,121 @@ async function askAI(chess, player) {
 
     const legalMoves = chess.moves({ verbose: true });
 
+    if (legalMoves.length === 0) {
+        throw new Error("There are no legal moves.");
+    }
+
     const moveList = legalMoves.map(move =>
         move.from + move.to + (move.promotion || "")
     );
 
     const personality = player === "White AI"
-        ? "Play carefully. Develop your pieces, control the center, protect your king, and notice threats."
-        : "Play aggressively. Look for tactical opportunities, checks, captures, threats, and ways to protect your pieces.";
+        ? "Play carefully and protect your pieces."
+        : "Play actively and look for tactical opportunities.";
 
     let previousBadAnswer = "";
 
     for (let attempt = 0; attempt < 3; attempt++) {
+
+        // A FEN position already contains the current board.
+        // We don't need to send the entire move history.
+
         const prompt = `
-You are playing a chess game.
+Chess player: ${player}
+Playing style: ${personality}
 
-Your player: ${player}
-
-Your playing style:
-${personality}
-
-Current board (FEN):
+Board position (FEN):
 ${chess.fen()}
 
-Previous moves:
-${chess.history().slice(-24).join(" ") || "None"}
-
-LEGAL MOVES:
-${moveList.join(", ")}
+Legal moves:
+${moveList.join(" ")}
 
 ${previousBadAnswer
-    ? "Your previous response did not contain a valid legal move. Try again. Previous response: " + previousBadAnswer
+    ? "Your previous answer was invalid. Choose a different legal move."
     : ""}
 
-Choose exactly ONE move from the legal moves list.
+Choose ONE move from the legal moves above.
 
-Return ONLY the move in UCI format.
-
-Example:
-e2e4
-
-Do not use JSON.
-Do not explain your answer.
-Do not return multiple moves.
+Return only its UCI notation, like e2e4.
+No explanations. No JSON.
 `;
 
-        const response = await fetch(
-            "https://api.groq.com/openai/v1/chat/completions",
-            {
-                method: "POST",
-                headers: {
-                    "Authorization": `Bearer ${API_KEY}`,
-                    "Content-Type": "application/json"
-                },
-                body: JSON.stringify({
-                    model: MODEL,
-                    messages: [
-                        {
-                            role: "user",
-                            content: prompt
-                        }
-                    ],
-                    max_completion_tokens: 1024,
-                    reasoning_effort: "low",
-                    include_reasoning: false,
-                    temperature: 0.4
-                }),
-                signal: AbortSignal.timeout(30000)
-            }
-        );
+        let result = null;
+        let extraWaitMs = 0;
 
-        if (!response.ok) {
-            const details = await response.text();
+        // Retry rate-limit errors without stopping the game.
+        for (
+            let retry = 0;
+            retry <= MAX_RATE_LIMIT_RETRIES;
+            retry++
+        ) {
+            await waitForGroqSlot(extraWaitMs);
+            extraWaitMs = 0;
 
-            throw new Error(
-                `Groq error ${response.status}: ${details.slice(0, 300)}`
+            const response = await fetch(
+                "https://api.groq.com/openai/v1/chat/completions",
+                {
+                    method: "POST",
+                    headers: {
+                        "Authorization": `Bearer ${API_KEY}`,
+                        "Content-Type": "application/json"
+                    },
+                    body: JSON.stringify({
+                        model: MODEL,
+                        messages: [
+                            {
+                                role: "user",
+                                content: prompt
+                            }
+                        ],
+                        max_completion_tokens: 256,
+                        reasoning_effort: "low",
+                        include_reasoning: false,
+                        temperature: 0.3
+                    }),
+                    signal: AbortSignal.timeout(30000)
+                }
             );
+
+            if (response.status === 429) {
+                const details = await response.text();
+
+                const delay = getRetryDelay(response, details);
+
+                console.log(
+                    `[AI Chess] Groq rate limit. Retry ${retry + 1}/${MAX_RATE_LIMIT_RETRIES}.`
+                );
+
+                if (retry === MAX_RATE_LIMIT_RETRIES) {
+                    throw new Error(
+                        `Groq is still rate-limited after ${MAX_RATE_LIMIT_RETRIES} retries. Please try again shortly.`
+                    );
+                }
+
+                extraWaitMs = delay;
+                continue;
+            }
+
+            if (!response.ok) {
+                const details = await response.text();
+
+                throw new Error(
+                    `Groq error ${response.status}: ${details.slice(0, 300)}`
+                );
+            }
+
+            result = await response.json();
+            break;
         }
 
-        const result = await response.json();
+        if (!result) {
+            throw new Error("Groq did not return a response.");
+        }
+
         const answer = result.choices?.[0]?.message?.content;
 
         if (typeof answer !== "string" || !answer.trim()) {
-            previousBadAnswer = "The AI returned an empty answer.";
+            previousBadAnswer = "Empty AI response.";
             continue;
         }
 
@@ -185,10 +282,11 @@ Do not return multiple moves.
             }
         }
 
-        previousBadAnswer = answer.slice(0, 180);
+        previousBadAnswer = answer.slice(0, 150);
     }
 
-    console.log(`[AI Chess] ${player} needed a backup move.`);
+    // Backup if the AI repeatedly returns invalid moves.
+    console.log(`[AI Chess] ${player} used a backup move.`);
 
     const backup = legalMoves[
         Math.floor(Math.random() * legalMoves.length)
