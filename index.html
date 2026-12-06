@@ -10,37 +10,174 @@
 
     <header>
         <h1>AI Chess</h1>
-        <p>Watch two AIs battle it out! Because some reason we have to watch AI's play chess
-    </p>
+        <p>Watch two AIs battle it out! Because some reason we have to watch AI's play chess</p>
     </header>
 
+    <!-- GAME MODE TABS -->
+    <nav class="mode-tabs">
+        <button class="mode-tab active" data-mode="watch">
+            WATCH AIs
+        </button>
+
+        <button class="mode-tab" data-mode="battle">
+            BATTLE CHATGPT
+        </button>
+    </nav>
+
     <main>
-        <!-- Black AI goes above the board -->
-        <section class="player black">
-            <h2>Black AI</h2>
-            <p id="black-status">Waiting...</p>
-        </section>
 
-        <div id="chessboard" class="chessboard"></div>
+        <div class="game-layout">
 
-        <!-- White AI goes below the board -->
-        <section class="player white">
-            <h2>White AI</h2>
-            <p id="white-status">Waiting...</p>
-        </section>
+            <!-- BLACK AI CHAT -->
+            <aside class="chat-panel black-chat" id="black-chat-panel">
 
-        <div class="controls">
-            <button id="play-button">PLAY</button>
-            <button id="reset-button">RESET</button>
+                <div class="chat-header black-header">
+                    <h2>Black AI</h2>
+                    <span>Black's chat</span>
+                </div>
+
+                <div class="chat-messages" id="black-chat-messages">
+                    <div class="system-message">
+                        Black AI's conversation will appear here.
+                    </div>
+                </div>
+
+                <div class="chat-input-area">
+                    <input
+                        type="text"
+                        id="black-chat-input"
+                        placeholder="Talk to Black AI..."
+                        disabled
+                    >
+
+                    <button disabled> SEND </button>
+                </div>
+
+            </aside>
+
+
+            <!-- CHESSBOARD -->
+            <section class="board-panel">
+
+                <!-- Black AI status -->
+                <section class="player black">
+                    <h2>Black AI</h2>
+                    <p id="black-status">Waiting...</p>
+                </section>
+
+                <div id="chessboard" class="chessboard"></div>
+
+                <!-- White AI status -->
+                <section class="player white">
+                    <h2>White AI</h2>
+                    <p id="white-status">Waiting...</p>
+                </section>
+
+                <div class="controls">
+                    <button id="play-button">PLAY</button>
+                    <button id="reset-button">RESET</button>
+                </div>
+
+                <section class="game-info">
+                    <p id="turn">Turn: Not started</p>
+                    <p id="move-count">Moves: 0</p>
+                    <p id="game-status">Game status: Not started</p>
+                </section>
+
+                <div class="battle-notice">
+                    ChatGPT battle mode is being connected.
+                </div>
+
+            </section>
+
+
+            <!-- WHITE AI CHAT -->
+            <aside class="chat-panel white-chat" id="white-chat-panel">
+
+                <div class="chat-header white-header">
+                    <h2>White AI</h2>
+                    <span>White's chat</span>
+                </div>
+
+                <div class="chat-messages" id="white-chat-messages">
+                    <div class="system-message">
+                        White AI's conversation will appear here.
+                    </div>
+                </div>
+
+                <div class="chat-input-area">
+                    <input
+                        type="text"
+                        id="white-chat-input"
+                        placeholder="Talk to White AI..."
+                        disabled
+                    >
+
+                    <button disabled> SEND </button>
+                </div>
+
+            </aside>
+
+
+            <!-- CHATGPT CHAT -->
+            <aside class="chat-panel chatgpt-chat" id="chatgpt-chat-panel">
+
+                <div class="chat-header chatgpt-header">
+                    <h2>ChatGPT</h2>
+                    <span>Your chess opponent</span>
+                </div>
+
+                <div class="chat-messages" id="chatgpt-chat-messages">
+                    <div class="system-message">
+                        ChatGPT's conversation will appear here.
+                    </div>
+                </div>
+
+                <div class="chat-input-area">
+                    <input
+                        type="text"
+                        id="chatgpt-chat-input"
+                        placeholder="Talk to ChatGPT..."
+                        disabled
+                    >
+
+                    <button disabled> SEND </button>
+                </div>
+
+            </aside>
+
         </div>
 
-        <section class="game-info">
-            <p id="turn">Turn: Not started</p>
-            <p id="move-count">Moves: 0</p>
-            <p id="game-status">Game status: Not started</p>
-        </section>
     </main>
 
+
     <script src="script.js"></script>
+
+    <!-- MODE SWITCHING -->
+    <script>
+        const modeTabs = document.querySelectorAll(".mode-tab");
+
+        modeTabs.forEach(tab => {
+            tab.addEventListener("click", () => {
+
+                const mode = tab.dataset.mode;
+                const isBattle = mode === "battle";
+
+                document.body.classList.toggle(
+                    "battle-mode",
+                    isBattle
+                );
+
+                modeTabs.forEach(button => {
+                    button.classList.toggle(
+                        "active",
+                        button === tab
+                    );
+                });
+
+            });
+        });
+    </script>
+
 </body>
 </html>
