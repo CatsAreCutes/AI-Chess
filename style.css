@@ -11,6 +11,59 @@ body {
     padding: 20px;
 }
 
+header {
+    margin-bottom: 20px;
+}
+
+header h1 {
+    margin-bottom: 8px;
+}
+
+/* MODE TABS */
+
+.mode-tabs {
+    display: flex;
+    justify-content: center;
+    gap: 10px;
+    margin: 20px auto 30px;
+}
+
+.mode-tab {
+    padding: 13px 25px;
+    background: #444;
+    color: white;
+    border-radius: 7px;
+    font-weight: bold;
+}
+
+.mode-tab.active {
+    background: #269c48;
+}
+
+/* MAIN LAYOUT */
+
+.game-layout {
+    display: grid;
+    grid-template-columns:
+        minmax(220px, 1fr)
+        minmax(320px, 560px)
+        minmax(220px, 1fr);
+
+    gap: 20px;
+
+    max-width: 1600px;
+    margin: auto;
+    align-items: start;
+}
+
+/* CHESSBOARD AREA */
+
+.board-panel {
+    grid-column: 2;
+    grid-row: 1;
+    min-width: 0;
+}
+
 .chessboard {
     display: grid;
 
@@ -18,6 +71,8 @@ body {
     grid-template-rows: repeat(8, minmax(0, 1fr));
 
     width: min(90vw, 560px);
+    max-width: 100%;
+
     aspect-ratio: 1 / 1;
 
     margin: 20px auto;
@@ -52,10 +107,32 @@ body {
     color: #222;
 }
 
+.white-piece {
+    color: white;
+    text-shadow: 1px 2px 3px #333;
+}
+
+.black-piece {
+    color: #171717;
+}
+
+/* PLAYER STATUS */
+
+.player {
+    padding: 5px;
+    margin: 10px;
+}
+
+.player h2 {
+    margin-bottom: 5px;
+}
+
+/* BUTTONS */
+
 button {
     padding: 12px 30px;
     margin: 8px;
-    font-size: 18px;
+    font-size: 16px;
     cursor: pointer;
     border: none;
     border-radius: 6px;
@@ -71,16 +148,264 @@ button {
     color: white;
 }
 
-.white-piece {
-    color: white;
-    text-shadow: 1px 2px 3px #333;
-}
-
-.black-piece {
-    color: #171717;
-}
-
 button:disabled {
     opacity: 0.6;
-    cursor: wait;
+    cursor: not-allowed;
+}
+
+/* GAME INFORMATION */
+
+.game-info {
+    background: white;
+    padding: 10px;
+    border-radius: 8px;
+    margin-top: 15px;
+    box-shadow: 0 2px 6px #00000015;
+}
+
+.game-info p {
+    margin: 8px;
+}
+
+/* CHAT PANELS */
+
+.chat-panel {
+    display: flex;
+    flex-direction: column;
+
+    min-width: 0;
+    min-height: 570px;
+
+    background: white;
+    border: 1px solid #d0d0d0;
+    border-radius: 12px;
+
+    overflow: hidden;
+
+    box-shadow: 0 3px 12px #00000015;
+}
+
+.black-chat {
+    grid-column: 1;
+    grid-row: 1;
+}
+
+.white-chat {
+    grid-column: 3;
+    grid-row: 1;
+}
+
+.chat-header {
+    padding: 16px;
+    color: white;
+}
+
+.chat-header h2 {
+    margin: 0 0 6px;
+}
+
+.chat-header span {
+    font-size: 13px;
+    opacity: 0.85;
+}
+
+.black-header {
+    background: #292929;
+}
+
+.white-header {
+    background: #737373;
+}
+
+.chatgpt-header {
+    background: #269c48;
+}
+
+/* CHAT MESSAGE AREA */
+
+.chat-messages {
+    flex: 1;
+
+    min-height: 350px;
+    max-height: 500px;
+
+    padding: 15px;
+
+    overflow-y: auto;
+
+    display: flex;
+    flex-direction: column;
+    align-items: stretch;
+    gap: 10px;
+
+    text-align: left;
+}
+
+.system-message {
+    background: #eeeeee;
+    color: #666;
+
+    padding: 12px;
+    border-radius: 8px;
+
+    font-size: 13px;
+    text-align: center;
+}
+
+/* CHAT INPUT */
+
+.chat-input-area {
+    display: flex;
+    gap: 6px;
+
+    padding: 12px;
+
+    border-top: 1px solid #ddd;
+}
+
+.chat-input-area input {
+    flex: 1;
+    min-width: 0;
+
+    padding: 11px;
+    border: 1px solid #ccc;
+    border-radius: 6px;
+
+    font-size: 14px;
+}
+
+.chat-input-area button {
+    margin: 0;
+    padding: 10px 13px;
+
+    background: #269c48;
+    color: white;
+}
+
+.chat-input-area input:disabled {
+    background: #eeeeee;
+}
+
+.battle-notice {
+    display: none;
+
+    background: #e5f5e9;
+    color: #26733a;
+
+    padding: 12px;
+    border-radius: 8px;
+
+    margin-top: 15px;
+    font-size: 13px;
+}
+
+/* CHATGPT BATTLE MODE */
+
+.chatgpt-chat {
+    display: none;
+}
+
+body.battle-mode .game-layout {
+    grid-template-columns:
+        minmax(320px, 560px)
+        minmax(280px, 420px);
+
+    justify-content: center;
+    max-width: 1050px;
+}
+
+body.battle-mode .black-chat,
+body.battle-mode .white-chat {
+    display: none;
+}
+
+body.battle-mode .board-panel {
+    grid-column: 1;
+}
+
+body.battle-mode .chatgpt-chat {
+    display: flex;
+    grid-column: 2;
+    grid-row: 1;
+}
+
+body.battle-mode .player,
+body.battle-mode .controls,
+body.battle-mode .game-info {
+    display: none;
+}
+
+body.battle-mode .battle-notice {
+    display: block;
+}
+
+/* RESPONSIVE LAYOUT */
+
+@media (max-width: 1050px) {
+    .game-layout {
+        grid-template-columns: repeat(2, minmax(0, 1fr));
+    }
+
+    .board-panel {
+        grid-column: 1 / -1;
+        grid-row: 1;
+    }
+
+    .black-chat {
+        grid-column: 1;
+        grid-row: 2;
+    }
+
+    .white-chat {
+        grid-column: 2;
+        grid-row: 2;
+    }
+
+    body.battle-mode .game-layout {
+        grid-template-columns: minmax(0, 1fr);
+    }
+
+    body.battle-mode .board-panel {
+        grid-column: 1;
+        grid-row: 1;
+    }
+
+    body.battle-mode .chatgpt-chat {
+        grid-column: 1;
+        grid-row: 2;
+    }
+}
+
+@media (max-width: 600px) {
+    body {
+        padding: 10px;
+    }
+
+    .game-layout {
+        grid-template-columns: minmax(0, 1fr);
+    }
+
+    .board-panel {
+        grid-column: 1;
+        grid-row: 1;
+    }
+
+    .black-chat {
+        grid-column: 1;
+        grid-row: 2;
+    }
+
+    .white-chat {
+        grid-column: 1;
+        grid-row: 3;
+    }
+
+    .chat-panel {
+        min-height: 400px;
+    }
+
+    .mode-tab {
+        padding: 11px 14px;
+        font-size: 13px;
+    }
 }
