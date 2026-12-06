@@ -1,3 +1,7 @@
+* {
+    box-sizing: border-box;
+}
+
 body {
     font-family: Arial, sans-serif;
     background: #eeeeee;
@@ -9,9 +13,13 @@ body {
 
 .chessboard {
     display: grid;
-    grid-template-columns: repeat(8, 1fr);
+
+    grid-template-columns: repeat(8, minmax(0, 1fr));
+    grid-template-rows: repeat(8, minmax(0, 1fr));
+
     width: min(90vw, 560px);
-    aspect-ratio: 1;
+    aspect-ratio: 1 / 1;
+
     margin: 20px auto;
     border: 5px solid #333;
 }
@@ -20,6 +28,10 @@ body {
     display: flex;
     align-items: center;
     justify-content: center;
+
+    min-width: 0;
+    min-height: 0;
+
     font-size: clamp(22px, 7vw, 55px);
 }
 
@@ -51,5 +63,10 @@ button {
 
 #play-button {
     background: #35a853;
+    color: white;
+}
+
+#reset-button {
+    background: #555;
     color: white;
 }
