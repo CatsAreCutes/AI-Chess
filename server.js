@@ -5,18 +5,10 @@ const { Chess } = require("chess.js");
 
 const PORT = process.env.PORT || 3000;
 const API_KEY = process.env.GROQ_API_KEY;
-
-console.log(
-    "[AI Chess] Groq key loaded:",
-    Boolean(API_KEY)
-);
-
-console.log(
-    "[AI Chess] Render service:",
-    process.env.RENDER_SERVICE_NAME
-);
-
 const MODEL = process.env.GROQ_MODEL || "openai/gpt-oss-120b";
+
+console.log("[AI Chess] Groq key loaded:", Boolean(API_KEY));
+console.log("[AI Chess] Render service:", process.env.RENDER_SERVICE_NAME);
 
 let game = new Chess();
 let gameStarted = false;
@@ -40,7 +32,6 @@ function sendJson(res, code, data) {
 function getState(extra = {}) {
     const history = game.history({ verbose: true });
     const last = history[history.length - 1];
-    const over = game.isGameOver();
 
     const currentPlayer =
         game.turn() === "w" ? "White AI" : "Black AI";
@@ -63,7 +54,7 @@ function getState(extra = {}) {
         turnName: currentPlayer,
         moveCount: history.length,
         gameStarted,
-        gameOver: over,
+        gameOver: game.isGameOver(),
         status,
         lastMoveSAN: last ? last.san : null,
         lastPlayer: last
@@ -85,18 +76,19 @@ async function askAI(chess, player) {
     );
 
     const personality = player === "White AI"
-        ? "Play careful chess. Develop your pieces, control the center, protect your king, and notice threats."
-        : "Play active, tactical chess. Look for useful checks, captures, threats, and ways to protect your pieces.";
+        ? "Play carefully. Develop your pieces, control the center, protect your king, and notice threats."
+        : "Play aggressively. Look for tactical opportunities, checks, captures, threats, and ways to protect your pieces.";
 
     let previousBadAnswer = "";
 
     for (let attempt = 0; attempt < 3; attempt++) {
         const prompt = `
-You are playing a game of chess.
+You are playing a chess game.
 
 Your player: ${player}
 
-Your playing style: ${personality}
+Your playing style:
+${personality}
 
 Current board (FEN):
 ${chess.fen()}
@@ -104,19 +96,23 @@ ${chess.fen()}
 Previous moves:
 ${chess.history().slice(-24).join(" ") || "None"}
 
-These are ALL the legal moves you may choose:
+LEGAL MOVES:
 ${moveList.join(", ")}
 
 ${previousBadAnswer
-    ? "Your previous answer was invalid: " + previousBadAnswer
+    ? "Your previous response did not contain a valid legal move. Try again. Previous response: " + previousBadAnswer
     : ""}
 
 Choose exactly ONE move from the legal moves list.
 
-Return JSON only:
-{"move":"e2e4"}
+Return ONLY the move in UCI format.
 
+Example:
+e2e4
+
+Do not use JSON.
 Do not explain your answer.
+Do not return multiple moves.
 `;
 
         const response = await fetch(
@@ -131,33 +127,13 @@ Do not explain your answer.
                     model: MODEL,
                     messages: [
                         {
-                            role: "system",
-                            content: "You are a chess-playing AI. Follow the legal move list exactly."
-                        },
-                        {
                             role: "user",
                             content: prompt
                         }
                     ],
-                    response_format: {
-                        type: "json_schema",
-                        json_schema: {
-                            name: "chess_move",
-                            strict: true,
-                            schema: {
-                                type: "object",
-                                properties: {
-                                    move: {
-                                        type: "string"
-                                    }
-                                },
-                                required: ["move"],
-                                additionalProperties: false
-                            }
-                        }
-                    },
-                    max_completion_tokens: 500,
+                    max_completion_tokens: 1024,
                     reasoning_effort: "low",
+                    include_reasoning: false,
                     temperature: 0.4
                 }),
                 signal: AbortSignal.timeout(30000)
@@ -166,6 +142,7 @@ Do not explain your answer.
 
         if (!response.ok) {
             const details = await response.text();
+
             throw new Error(
                 `Groq error ${response.status}: ${details.slice(0, 300)}`
             );
@@ -174,46 +151,45 @@ Do not explain your answer.
         const result = await response.json();
         const answer = result.choices?.[0]?.message?.content;
 
-        if (typeof answer !== "string") {
-            throw new Error("The AI returned an empty answer.");
+        if (typeof answer !== "string" || !answer.trim()) {
+            previousBadAnswer = "The AI returned an empty answer.";
+            continue;
         }
 
-        let chosenMove = "";
+        const candidates =
+            answer.toLowerCase().match(/[a-h][1-8][a-h][1-8][qrbn]?/g) || [];
 
-        try {
-            const match = answer.match(/\{[\s\S]*\}/);
+        const chosenMove = candidates.find(move =>
+            moveList.includes(move)
+        );
 
-            if (match) {
-                const parsed = JSON.parse(match[0]);
-                chosenMove = String(parsed.move || "").trim().toLowerCase();
+        if (chosenMove) {
+            const selected = legalMoves.find(move => {
+                const uci =
+                    move.from + move.to + (move.promotion || "");
+
+                return uci === chosenMove;
+            });
+
+            if (selected) {
+                return {
+                    move: {
+                        from: selected.from,
+                        to: selected.to,
+                        ...(selected.promotion
+                            ? { promotion: selected.promotion }
+                            : {})
+                    },
+                    usedFallback: false
+                };
             }
-        } catch {
-            chosenMove = "";
-        }
-
-        const selected = legalMoves.find(move => {
-            const uci = move.from + move.to + (move.promotion || "");
-            return uci === chosenMove;
-        });
-
-        if (selected) {
-            return {
-                move: {
-                    from: selected.from,
-                    to: selected.to,
-                    ...(selected.promotion
-                        ? { promotion: selected.promotion }
-                        : {})
-                },
-                usedFallback: false
-            };
         }
 
         previousBadAnswer = answer.slice(0, 180);
     }
 
-    // Backup: choose a random legal move if the AI
-    // repeatedly fails to select one.
+    console.log(`[AI Chess] ${player} needed a backup move.`);
+
     const backup = legalMoves[
         Math.floor(Math.random() * legalMoves.length)
     ];
